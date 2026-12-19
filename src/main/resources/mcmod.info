@@ -1,0 +1,20 @@
+[
+  {
+    "modid": "${modId}",
+    "name": "${modName}",
+    "description": "Server-side only. A layer on WorldEdit: players may only place whitelisted cosmetic blocks, paid from their inventory. Clients do not need this mod.",
+    "version": "${modVersion}",
+    "mcversion": "${minecraftVersion}",
+    "url": "",
+    "authorList": ["gtnh-server"],
+    "credits": "",
+    "logoFile": "",
+    "screenshots": [],
+    "parent": "",
+    "requiredMods": [],
+    "dependencies": [],
+    "dependants": [],
+    "useDependencyInformation": false,
+    "serverSideOnly": true
+  }
+]

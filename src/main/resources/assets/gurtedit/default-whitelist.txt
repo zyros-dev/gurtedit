@@ -1,0 +1,75 @@
+# GurtEdit whitelist. Copied to config/gurtedit-whitelist.txt on first start; edit that copy, then
+# "/gurtedit reload" from the console.
+#
+#   allow   <mod:name[:meta]>   may be placed, and removed (removal gives the item back)
+#   natural <mod:name[:meta]>   may be placed, never removed (it occurs in the world: removing it would be mining)
+#   deny    <mod:name[:meta]>   never, wins over the other two
+#   mod:*                       every block of a mod
+#
+# On top of this list the mod always refuses blocks with a tile entity, falling blocks, fluids, plants, anything that
+# gives redstone power, beacon bases, enchanting-power blocks, ladders, vines, ice, doors, gates, portals and
+# unbreakable blocks. Check what a block resolves to in game with /gurtedit (held item).
+
+# --- vanilla building blocks ---
+allow minecraft:stonebrick
+allow minecraft:brick_block
+allow minecraft:planks
+allow minecraft:cobblestone
+allow minecraft:wool
+allow minecraft:carpet
+allow minecraft:glass
+allow minecraft:stained_glass
+allow minecraft:glass_pane
+allow minecraft:stained_glass_pane
+allow minecraft:sandstone
+allow minecraft:quartz_block
+allow minecraft:nether_brick
+allow minecraft:nether_brick_fence
+allow minecraft:stone_slab
+allow minecraft:double_stone_slab
+allow minecraft:wooden_slab
+allow minecraft:double_wooden_slab
+allow minecraft:oak_stairs
+allow minecraft:spruce_stairs
+allow minecraft:birch_stairs
+allow minecraft:jungle_stairs
+allow minecraft:acacia_stairs
+allow minecraft:dark_oak_stairs
+allow minecraft:stone_stairs
+allow minecraft:brick_stairs
+allow minecraft:stone_brick_stairs
+allow minecraft:nether_brick_stairs
+allow minecraft:sandstone_stairs
+allow minecraft:quartz_stairs
+allow minecraft:fence
+allow minecraft:cobblestone_wall
+allow minecraft:iron_bars
+allow minecraft:glowstone
+allow minecraft:hay_block
+
+# --- vanilla blocks that generate in the world: place only ---
+natural minecraft:stone
+natural minecraft:dirt
+natural minecraft:grass
+natural minecraft:mycelium
+natural minecraft:clay
+natural minecraft:hardened_clay
+natural minecraft:stained_hardened_clay
+natural minecraft:sandstone:0
+natural minecraft:mossy_cobblestone
+natural minecraft:log
+natural minecraft:log2
+natural minecraft:leaves
+natural minecraft:leaves2
+natural minecraft:netherrack
+natural minecraft:end_stone
+natural minecraft:snow
+natural minecraft:packed_ice
+
+# --- decorative mods (Chisel worldgen is off in this pack, so nothing of theirs is natural) ---
+allow chisel:*
+allow chiseltones:*
+allow Ztones:*
+
+# --- functional blocks inside the mods above ---
+deny Ztones:booster        # speed pad
