@@ -1,9 +1,7 @@
 package dev.zyros.gurtedit;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.block.Block;
@@ -31,25 +29,25 @@ public final class Gate {
 
     static final class Stats {
 
-        int placed, removed, missing, notCosmetic, denied, full, entities;
+        int placed, removed, missing, notCosmetic, notPlaced, denied, full, entities;
         ItemStack lastMissing;
         Block lastRefused;
         boolean dirty;
 
         boolean any() {
-            return dirty || placed + removed + missing + notCosmetic + denied + full + entities > 0;
+            return dirty || placed + removed + missing + notCosmetic + notPlaced + denied + full + entities > 0;
         }
     }
 
     final Rules rules;
     final boolean exemptOps;
     private final Map<UUID, Stats> stats = new HashMap<>();
-    /** Natural blocks a player placed with WorldEdit, so their own //undo may take them away again. */
-    private final Map<String, Set<Long>> natural = new HashMap<>();
+    final Placed placed;
 
-    Gate(Rules rules, boolean exemptOps) {
+    Gate(Rules rules, boolean exemptOps, Placed placed) {
         this.rules = rules;
         this.exemptOps = exemptOps;
+        this.placed = placed;
     }
 
     static boolean isOp(EntityPlayerMP p) {
@@ -86,29 +84,6 @@ public final class Gate {
 
     Stats stats(EntityPlayerMP p) {
         return stats.computeIfAbsent(p.getUniqueID(), k -> new Stats());
-    }
-
-    private static long key(int x, int y, int z) {
-        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
-    }
-
-    private static String owner(EntityPlayerMP p, int dim) {
-        return p.getUniqueID() + "/" + dim;
-    }
-
-    boolean isOwnNatural(EntityPlayerMP p, int dim, int x, int y, int z) {
-        Set<Long> s = natural.get(owner(p, dim));
-        return s != null && s.contains(key(x, y, z));
-    }
-
-    void rememberNatural(EntityPlayerMP p, int dim, int x, int y, int z) {
-        Set<Long> s = natural.computeIfAbsent(owner(p, dim), k -> new HashSet<>());
-        if (s.size() < GurtEdit.MAX_NATURAL_TRACKED) s.add(key(x, y, z));
-    }
-
-    void forgetNatural(EntityPlayerMP p, int dim, int x, int y, int z) {
-        Set<Long> s = natural.get(owner(p, dim));
-        if (s != null) s.remove(key(x, y, z));
     }
 
     @SubscribeEvent
@@ -150,6 +125,9 @@ public final class Gate {
                 .append(s.lastRefused.getLocalizedName());
             sb.append(")");
         }
+        if (s.notPlaced > 0) sb.append(", ")
+            .append(s.notPlaced)
+            .append(" skipped (not player-placed)");
         if (s.denied > 0) sb.append(", ")
             .append(s.denied)
             .append(" skipped (protected)");

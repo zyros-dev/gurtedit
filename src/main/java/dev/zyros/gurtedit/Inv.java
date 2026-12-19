@@ -11,7 +11,7 @@ final class Inv {
     static boolean same(ItemStack slot, ItemStack want) {
         return slot != null && slot.getItem() == want.getItem()
             && slot.getItemDamage() == want.getItemDamage()
-            && !slot.hasTagCompound();
+            && ItemStack.areItemStackTagsEqual(slot, want); // plain blocks: both untagged; shapes: same NBT
     }
 
     static int count(InventoryPlayer inv, ItemStack want) {

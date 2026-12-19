@@ -105,7 +105,8 @@ public final class Rules {
         if (v[meta] == null) {
             String why;
             try {
-                why = fixedExclusion(b, meta, w);
+                // ArchitectureCraft shapes are tile entities but purely cosmetic; priced by their NBT (ArchCraft).
+                why = ArchCraft.isShape(b) ? null : fixedExclusion(b, meta, w);
             } catch (Throwable t) {
                 why = "error: " + t;
             }
@@ -117,7 +118,7 @@ public final class Rules {
 
     /** Why a block is refused, for /gurtedit. */
     public String why(Block b, int meta, World w) {
-        String fixed = fixedExclusion(b, meta, w);
+        String fixed = ArchCraft.isShape(b) ? null : fixedExclusion(b, meta, w);
         if (fixed != null) return fixed;
         RuleSet.Verdict v = set.verdict(name(b), meta);
         return v == RuleSet.Verdict.NO ? "not on the whitelist" : null;
@@ -132,6 +133,7 @@ public final class Rules {
      * single slabs.
      */
     public static ItemStack costOf(Block b, int meta) {
+        if (ArchCraft.isShape(b)) return null; // priced from the tile entity NBT: ArchCraft.costOf
         if (isDoubleSlab(b)) {
             Item drop = b.getItemDropped(meta, RAND, 0);
             if (drop == null) return null;

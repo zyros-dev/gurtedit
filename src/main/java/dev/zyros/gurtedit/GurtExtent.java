@@ -4,6 +4,8 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
@@ -56,28 +58,41 @@ final class GurtExtent extends AbstractDelegateExtent {
         if (to == null) to = Blocks.air;
         Block cur = world.getBlock(x, y, z);
         int curMeta = world.getBlockMetadata(x, y, z);
-        if (cur == to && (curMeta == toMeta || to == Blocks.air)) return false;
+        if (cur == to && !ArchCraft.isShape(to) && (curMeta == toMeta || to == Blocks.air)) return false;
         if (player.isDead || player.playerNetServerHandler == null) {
             stats.denied++;
             return false;
         }
 
-        // What is there now: nothing, something soft (tall grass, snow layer), or a block we take back.
+        // What is there now: nothing, something soft (tall grass, snow layer: only cleared to place a block), or a
+        // block a player placed (owner 20 Dec: WorldEdit removes only player-placed blocks, anyone's), given back.
         boolean air = cur.isAir(world, x, y, z);
         ItemStack refund = null;
         if (!air) {
             RuleSet.Verdict v = gate.rules.verdict(cur, curMeta, world);
-            boolean ownNatural = v == RuleSet.Verdict.PLACE_ONLY && gate.isOwnNatural(player, dim, x, y, z);
-            if (v == RuleSet.Verdict.PLACE_AND_REMOVE || ownNatural) {
-                refund = Rules.costOf(cur, curMeta);
+            if (v != RuleSet.Verdict.NO && gate.placed.has(world, x, y, z)) {
+                if (ArchCraft.isShape(cur)) {
+                    TileEntity te = world.getTileEntity(x, y, z);
+                    NBTTagCompound curTe = null;
+                    if (te != null) {
+                        curTe = new NBTTagCompound();
+                        te.writeToNBT(curTe);
+                    }
+                    refund = ArchCraft.costOf(cur, curMeta, curTe, gate.rules, world);
+                } else {
+                    refund = Rules.costOf(cur, curMeta);
+                }
                 if (refund == null) {
                     stats.notCosmetic++;
                     stats.lastRefused = cur;
                     return false;
                 }
-            } else if (!isSoft(cur, curMeta, x, y, z)) {
-                stats.notCosmetic++;
-                stats.lastRefused = cur;
+            } else if (to == Blocks.air || !isSoft(cur, curMeta, x, y, z)) {
+                if (v != RuleSet.Verdict.NO) stats.notPlaced++;
+                else {
+                    stats.notCosmetic++;
+                    stats.lastRefused = cur;
+                }
                 if (DEBUG) cpw.mods.fml.common.FMLLog.info("[GurtEdit] kept %s:%d at %d,%d,%d", Rules.name(cur), curMeta, x, y, z);
                 return false;
             }
@@ -88,7 +103,12 @@ final class GurtExtent extends AbstractDelegateExtent {
         RuleSet.Verdict toVerdict = RuleSet.Verdict.NO;
         if (to != Blocks.air) {
             toVerdict = gate.rules.verdict(to, toMeta, world);
-            cost = toVerdict == RuleSet.Verdict.NO ? null : Rules.costOf(to, toMeta);
+            if (toVerdict == RuleSet.Verdict.NO) cost = null;
+            else if (ArchCraft.isShape(to)) {
+                NBTTagCompound toTe = block.getNbtData() == null ? null
+                    : com.sk89q.worldedit.forge.NBTConverter.toNative(block.getNbtData());
+                cost = ArchCraft.costOf(to, toMeta, toTe, gate.rules, world);
+            } else cost = Rules.costOf(to, toMeta);
             if (cost == null) {
                 stats.notCosmetic++;
                 stats.lastRefused = to;
@@ -115,7 +135,9 @@ final class GurtExtent extends AbstractDelegateExtent {
             return false;
         }
         BlockSnapshot snap = BlockSnapshot.getBlockSnapshot(world, x, y, z);
-        if (!super.setBlock(pos, new BaseBlock(Block.getIdFromBlock(to), toMeta))) return false;
+        // Shapes keep their tile entity NBT (shape and material); everything else is written bare.
+        BaseBlock out = ArchCraft.isShape(to) ? block : new BaseBlock(Block.getIdFromBlock(to), toMeta);
+        if (!super.setBlock(pos, out)) return false;
         if (to != Blocks.air
             && MinecraftForge.EVENT_BUS.post(new BlockEvent.PlaceEvent(snap, Blocks.air, player))) {
             super.setBlock(pos, new BaseBlock(Block.getIdFromBlock(cur), curMeta));
@@ -131,8 +153,8 @@ final class GurtExtent extends AbstractDelegateExtent {
             Inv.give(player.inventory, refund);
             stats.removed++;
         }
-        gate.forgetNatural(player, dim, x, y, z);
-        if (toVerdict == RuleSet.Verdict.PLACE_ONLY) gate.rememberNatural(player, dim, x, y, z);
+        if (to == Blocks.air) gate.placed.remove(world, x, y, z);
+        else gate.placed.add(world, x, y, z);
         stats.dirty = true;
         return true;
     }

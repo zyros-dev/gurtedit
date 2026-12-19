@@ -70,6 +70,9 @@ natural minecraft:packed_ice
 allow chisel:*
 allow chiseltones:*
 allow Ztones:*
+# ArchitectureCraft sawbench shapes (slopes, roofs, cylinders...): paid with the exact shape item (shape + material)
+allow ArchitectureCraft:shape
+allow ArchitectureCraft:shapeSE   # glowing shapes (glow brush)
 
 # --- functional blocks inside the mods above ---
 deny Ztones:booster        # speed pad

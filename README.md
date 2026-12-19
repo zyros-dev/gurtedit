@@ -5,7 +5,7 @@ Server-only Forge 1.7.10 mod (owner, 19 Dec 2026): a layer on top of **WorldEdit
 `server/config/mods.lock`). The Stargate rules allow WorldEdit for decoration but not for anything functional; this
 enforces that in code so nobody has to police it.
 
-Owner's rules (19 Dec): everyone may use it; it only builds (never clears terrain or anything functional); blocks come
+Owner's rules (19 Dec): everyone may use it; it only builds (never clears terrain or anything functional; from 20 Dec it only removes player-placed blocks); blocks come
 from the **main inventory only** (not backpacks, not AE2); copy and paste are allowed but only place cosmetic blocks.
 
 ## How it works
@@ -25,10 +25,13 @@ Two layers:
    `BEFORE_CHANGE` stage (the last step before the world, which every write passes: commands, brushes, paste, undo,
    redo) in `GurtExtent`. Per block:
    * the new block must be whitelisted and is paid from the main inventory (skipped if the player has none left);
-   * what is there must be air, a replaceable plant or snow layer (cleared, no refund), or a whitelisted removable
-     block (given back to the inventory; skipped if there is no room). Natural and non-cosmetic blocks are skipped;
-   * natural blocks the player placed with WorldEdit are remembered (in memory, until restart) so their own `//undo`
-     can take them away again;
+   * what is there must be air, a replaceable plant or snow layer (only cleared when a block is placed there, no
+     refund), or a block a **player placed** (owner, 20 Dec: any player's), which is given back (skipped if there is no
+     room). World-generated, natural and non-cosmetic blocks are skipped;
+   * "player placed" comes from `Placed`: every cosmetic block placed by hand (Forge `PlaceEvent`) or through GurtEdit
+     is recorded and forgotten when broken. The record lives in each chunk's NBT (`gurtedit_placed`, 2 bytes a block),
+     so it survives restarts and backups. Blocks placed before GurtEdit 1.1 (20 Dec 2026) are not recorded, so they
+     can only be mined by hand;
    * the Forge `BreakEvent`/`PlaceEvent` fire as the player, so ServerUtilities claim protection (when
      `grief_protection` is on; it is **off** on this server) and block logging see the edit;
    * entities are never created (pasted mobs, item frames) and biomes are never changed.

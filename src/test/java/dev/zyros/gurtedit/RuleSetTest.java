@@ -57,5 +57,8 @@ public class RuleSetTest {
         assertEquals(RuleSet.Verdict.PLACE_ONLY, r.verdict("minecraft:stone", 0));
         assertEquals(RuleSet.Verdict.PLACE_AND_REMOVE, r.verdict("minecraft:stonebrick", 3));
         assertEquals(RuleSet.Verdict.NO, r.verdict("minecraft:obsidian", 0));
+        assertEquals(RuleSet.Verdict.PLACE_AND_REMOVE, r.verdict(ArchCraft.SHAPE, 0));
+        assertEquals(RuleSet.Verdict.PLACE_AND_REMOVE, r.verdict(ArchCraft.SHAPE_GLOW, 0));
+        assertEquals(RuleSet.Verdict.NO, r.verdict("ArchitectureCraft:sawbench", 0));
     }
 }

@@ -45,10 +45,16 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 public class GurtEdit {
 
     public static final String MODID = "gurtedit";
-    static final int MAX_NATURAL_TRACKED = Integer.getInteger("gurtedit.maxNaturalTracked", 200000);
 
     private Rules rules;
     private Gate gate;
+    /** Registered at init so it sees every chunk load, including the spawn chunks loaded before server start. */
+    private final Placed placed = new Placed();
+
+    @Mod.EventHandler
+    public void init(cpw.mods.fml.common.event.FMLInitializationEvent event) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(placed);
+    }
 
     static Path whitelistFile() {
         return Loader.instance()
@@ -68,7 +74,8 @@ public class GurtEdit {
         }
         for (String err : set.errors()) FMLLog.warning("[GurtEdit] whitelist %s", err);
         rules = new Rules(set);
-        gate = new Gate(rules, !"false".equals(System.getProperty("gurtedit.exemptOps")));
+        placed.rules = rules;
+        gate = new Gate(rules, !"false".equals(System.getProperty("gurtedit.exemptOps")), placed);
         WorldEdit.getInstance()
             .getEventBus()
             .register(gate);
@@ -144,7 +151,7 @@ public class GurtEdit {
                     break;
                 }
                 default:
-                    say(s, "[GurtEdit] " + rules.ruleCount() + " rules, ops exempt: " + gate.exemptOps, EnumChatFormatting.GRAY);
+                    say(s, "[GurtEdit] " + rules.ruleCount() + " rules, ops exempt: " + gate.exemptOps + ", " + placed.count() + " player-placed blocks in loaded chunks", EnumChatFormatting.GRAY);
             }
         }
 
@@ -154,8 +161,8 @@ public class GurtEdit {
                 stack = p.getHeldItem();
                 if (stack == null || (args.length == 0 && Rules.placementOf(stack) == null)) {
                     say(p, "GurtEdit: WorldEdit for cosmetic blocks only. Every block you place comes out of your inventory;", EnumChatFormatting.LIGHT_PURPLE);
-                    say(p, "decorative blocks you remove go back into it. Stone, dirt, logs and anything functional are never removed.", EnumChatFormatting.LIGHT_PURPLE);
-                    say(p, "Wooden axe: left/right click to select, then //set, //replace, //walls, //copy, //paste, //undo ... (//help).", EnumChatFormatting.GRAY);
+                    say(p, "It only removes blocks players placed (given back to you); terrain, world-generated and functional blocks stay.", EnumChatFormatting.LIGHT_PURPLE);
+                    say(p, "Wooden axe: left/right click to select, then //set, //replace, //walls, //copy, //paste, //undo ...", EnumChatFormatting.GRAY);
                     say(p, "/gurtedit while holding a block says whether it is allowed.", EnumChatFormatting.GRAY);
                     return;
                 }
