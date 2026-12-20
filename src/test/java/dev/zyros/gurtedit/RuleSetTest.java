@@ -28,7 +28,10 @@ public class RuleSetTest {
         assertEquals(RuleSet.Verdict.PLACE_ONLY, r.verdict("minecraft:stone", 0));
         assertEquals(RuleSet.Verdict.NO, r.verdict("gregtech:gt.blockmachines", 0));
         assertEquals(RuleSet.Verdict.NO, r.verdict(null, 0));
-        assertEquals(0, r.errors().size());
+        assertEquals(
+            0,
+            r.errors()
+                .size());
     }
 
     @Test
@@ -38,8 +41,17 @@ public class RuleSetTest {
 
     @Test
     public void errorsAreReportedAndSkipped() {
-        RuleSet r = rs("allow", "permit minecraft:glass", "allow glass", "allow minecraft:glass:x", "allow minecraft:glass:16", "allow minecraft:wool:3");
-        assertEquals(5, r.errors().size());
+        RuleSet r = rs(
+            "allow",
+            "permit minecraft:glass",
+            "allow glass",
+            "allow minecraft:glass:x",
+            "allow minecraft:glass:16",
+            "allow minecraft:wool:3");
+        assertEquals(
+            5,
+            r.errors()
+                .size());
         assertEquals(1, r.size());
         assertEquals(RuleSet.Verdict.PLACE_AND_REMOVE, r.verdict("minecraft:wool", 3));
         assertEquals(RuleSet.Verdict.NO, r.verdict("minecraft:wool", 4));
@@ -53,7 +65,10 @@ public class RuleSetTest {
             for (String l; (l = br.readLine()) != null;) lines.add(l);
         }
         RuleSet r = RuleSet.parse(lines);
-        assertEquals(0, r.errors().size());
+        assertEquals(
+            0,
+            r.errors()
+                .size());
         assertEquals(RuleSet.Verdict.PLACE_ONLY, r.verdict("minecraft:stone", 0));
         assertEquals(RuleSet.Verdict.PLACE_AND_REMOVE, r.verdict("minecraft:stonebrick", 3));
         assertEquals(RuleSet.Verdict.NO, r.verdict("minecraft:obsidian", 0));

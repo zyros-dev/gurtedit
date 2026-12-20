@@ -151,7 +151,10 @@ public class GurtEdit {
         private void edit(ICommandSender s, String kind, String[] args) throws IOException {
             if (args.length != 2) {
                 say(s, ADMIN_USAGE, EnumChatFormatting.RED);
-                say(s, "allow: place and remove; natural: place only; deny: never; unlist: drop the lines for it. hand = the block you hold, all colours/variants.", EnumChatFormatting.GRAY);
+                say(
+                    s,
+                    "allow: place and remove; natural: place only; deny: never; unlist: drop the lines for it. hand = the block you hold, all colours/variants.",
+                    EnumChatFormatting.GRAY);
                 return;
             }
             String pat = args[1];
@@ -181,8 +184,11 @@ public class GurtEdit {
             RuleSet one = RuleSet.parse(java.util.Collections.singletonList("allow " + pat));
             if (!one.errors()
                 .isEmpty()) {
-                say(s, "Bad pattern: " + one.errors()
-                    .get(0), EnumChatFormatting.RED);
+                say(
+                    s,
+                    "Bad pattern: " + one.errors()
+                        .get(0),
+                    EnumChatFormatting.RED);
                 return;
             }
             Path f = whitelistFile();
@@ -200,7 +206,10 @@ public class GurtEdit {
                 });
                 int gone = before - lines.size();
                 if (gone == 0) {
-                    say(s, "No whitelist line for " + pat + " (a mod-wide rule like chisel:* may still cover it).", EnumChatFormatting.YELLOW);
+                    say(
+                        s,
+                        "No whitelist line for " + pat + " (a mod-wide rule like chisel:* may still cover it).",
+                        EnumChatFormatting.YELLOW);
                     return;
                 }
                 say(s, "[GurtEdit] removed " + gone + " line(s) for " + pat, EnumChatFormatting.GRAY);
@@ -211,12 +220,14 @@ public class GurtEdit {
             RuleSet set = Rules.load(f);
             rules.replace(set);
             FMLLog.info("[GurtEdit] %s: %s %s (%d rules)", who, kind, pat, set.size());
-            if (!"unlist".equals(kind)) say(s, "[GurtEdit] " + kind + " " + pat + " added, " + set.size() + " rules", EnumChatFormatting.GRAY);
+            if (!"unlist".equals(kind))
+                say(s, "[GurtEdit] " + kind + " " + pat + " added, " + set.size() + " rules", EnumChatFormatting.GRAY);
             if (probe != null) {
                 World w = s.getEntityWorld();
                 RuleSet.Verdict v = rules.verdict(probe, probeMeta, w);
                 String n = Rules.name(probe) + ":" + probeMeta;
-                if (v == RuleSet.Verdict.PLACE_AND_REMOVE) say(s, n + " now: place and remove.", EnumChatFormatting.GREEN);
+                if (v == RuleSet.Verdict.PLACE_AND_REMOVE)
+                    say(s, n + " now: place and remove.", EnumChatFormatting.GREEN);
                 else if (v == RuleSet.Verdict.PLACE_ONLY) say(s, n + " now: place only.", EnumChatFormatting.YELLOW);
                 else say(s, n + " now: not allowed (" + rules.why(probe, probeMeta, w) + ").", EnumChatFormatting.RED);
             }
@@ -227,7 +238,14 @@ public class GurtEdit {
                 case "reload": {
                     RuleSet set = Rules.load(whitelistFile());
                     rules.replace(set);
-                    say(s, "[GurtEdit] reloaded " + set.size() + " rules, " + set.errors().size() + " errors", EnumChatFormatting.GRAY);
+                    say(
+                        s,
+                        "[GurtEdit] reloaded " + set.size()
+                            + " rules, "
+                            + set.errors()
+                                .size()
+                            + " errors",
+                        EnumChatFormatting.GRAY);
                     for (String e : set.errors()) say(s, "  " + e, EnumChatFormatting.RED);
                     break;
                 }
@@ -237,7 +255,15 @@ public class GurtEdit {
                     break;
                 }
                 default:
-                    say(s, "[GurtEdit] " + rules.ruleCount() + " rules, ops exempt: " + gate.exemptOps + ", " + placed.count() + " player-placed blocks in loaded chunks", EnumChatFormatting.GRAY);
+                    say(
+                        s,
+                        "[GurtEdit] " + rules.ruleCount()
+                            + " rules, ops exempt: "
+                            + gate.exemptOps
+                            + ", "
+                            + placed.count()
+                            + " player-placed blocks in loaded chunks",
+                        EnumChatFormatting.GRAY);
             }
         }
 
@@ -245,7 +271,10 @@ public class GurtEdit {
         private void why(EntityPlayerMP p, String[] args) {
             Skips sk = gate.last.get(p.getUniqueID());
             if (sk == null) {
-                say(p, "Nothing was skipped in your last edit (or you have not edited since logging in).", EnumChatFormatting.GRAY);
+                say(
+                    p,
+                    "Nothing was skipped in your last edit (or you have not edited since logging in).",
+                    EnumChatFormatting.GRAY);
                 return;
             }
             List<String> lines = sk.details();
@@ -255,7 +284,10 @@ public class GurtEdit {
                 page = Integer.parseInt(args[1]);
             } catch (NumberFormatException ignored) {}
             page = Math.max(1, Math.min(pages, page));
-            say(p, "GurtEdit, last edit: " + sk.total + " skipped (page " + page + "/" + pages + ")", EnumChatFormatting.LIGHT_PURPLE);
+            say(
+                p,
+                "GurtEdit, last edit: " + sk.total + " skipped (page " + page + "/" + pages + ")",
+                EnumChatFormatting.LIGHT_PURPLE);
             for (String l : lines.subList((page - 1) * per, Math.min(lines.size(), page * per))) {
                 if (l.startsWith("#")) say(p, l.substring(1), EnumChatFormatting.YELLOW);
                 else say(p, l, EnumChatFormatting.GRAY);
@@ -268,19 +300,32 @@ public class GurtEdit {
             if (args.length == 0 || "hand".equalsIgnoreCase(args[0])) {
                 stack = p.getHeldItem();
                 if (stack == null || (args.length == 0 && Rules.placementOf(stack) == null)) {
-                    say(p, "GurtEdit: WorldEdit for cosmetic blocks only. Every block you place comes out of your inventory;", EnumChatFormatting.LIGHT_PURPLE);
-                    say(p, "It only removes blocks players placed (given back to you); terrain, world-generated and functional blocks stay.", EnumChatFormatting.LIGHT_PURPLE);
-                    say(p, "Wooden axe: left/right click to select, then //set, //replace, //walls, //copy, //paste, //undo ...", EnumChatFormatting.GRAY);
-                    say(p, "/gurtedit while holding a block says whether it is allowed; /gurtedit why explains what your last edit skipped.", EnumChatFormatting.GRAY);
+                    say(
+                        p,
+                        "GurtEdit: WorldEdit for cosmetic blocks only. Every block you place comes out of your inventory;",
+                        EnumChatFormatting.LIGHT_PURPLE);
+                    say(
+                        p,
+                        "It only removes blocks players placed (given back to you); terrain, world-generated and functional blocks stay.",
+                        EnumChatFormatting.LIGHT_PURPLE);
+                    say(
+                        p,
+                        "Wooden axe: left/right click to select, then //set, //replace, //walls, //copy, //paste, //undo ...",
+                        EnumChatFormatting.GRAY);
+                    say(
+                        p,
+                        "/gurtedit while holding a block says whether it is allowed; /gurtedit why explains what your last edit skipped.",
+                        EnumChatFormatting.GRAY);
                     return;
                 }
             } else {
                 String nm = args[0];
                 int dmg = 0;
                 int last = nm.lastIndexOf(':');
-                if (last > 0 && last < nm.length() - 1 && nm.substring(last + 1)
-                    .chars()
-                    .allMatch(Character::isDigit)) {
+                if (last > 0 && last < nm.length() - 1
+                    && nm.substring(last + 1)
+                        .chars()
+                        .allMatch(Character::isDigit)) {
                     dmg = Integer.parseInt(nm.substring(last + 1));
                     nm = nm.substring(0, last);
                 }

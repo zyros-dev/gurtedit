@@ -34,6 +34,30 @@ final class Who {
         return busId;
     }
 
+    /**
+     * WorldEdit's own BreakEvent listener cancels every break made while holding the wand (so a left click selects a
+     * corner). GurtEdit's edits are WorldEdit commands, so that veto is never a protection: skip it.
+     */
+    static boolean ignored(IEventListener l) {
+        return String.valueOf(l)
+            .contains("com.sk89q.worldedit.forge.ForgeWorldEdit");
+    }
+
+    /** Like EVENT_BUS.post, minus {@link #ignored} listeners. True if the event ended cancelled. */
+    static boolean post(Event e) {
+        int id = busId();
+        if (id < 0) return MinecraftForge.EVENT_BUS.post(e);
+        try {
+            for (IEventListener l : e.getListenerList()
+                .getListeners(id)) {
+                if (!ignored(l)) l.invoke(e);
+            }
+        } catch (Throwable t) {
+            return true; // a listener threw: refuse, as a failed check
+        }
+        return e.isCancelable() && e.isCanceled();
+    }
+
     /** "by ServerUtilities" style detail, or null if it cannot be told. {@code fresh} must not have been posted. */
     static String cancelled(Event fresh) {
         int id = busId();
@@ -41,6 +65,7 @@ final class Who {
         try {
             for (IEventListener l : fresh.getListenerList()
                 .getListeners(id)) {
+                if (ignored(l)) continue;
                 l.invoke(fresh);
                 if (fresh.isCancelable() && fresh.isCanceled()) return "by " + describe(l);
             }

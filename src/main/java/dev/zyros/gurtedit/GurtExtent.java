@@ -8,7 +8,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.WorldServer;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fluids.IFluidBlock;
@@ -79,8 +78,16 @@ final class GurtExtent extends AbstractDelegateExtent {
                     return false;
                 }
             } else if (to == Blocks.air || !isSoft(cur, curMeta, x, y, z)) {
-                skip(v != RuleSet.Verdict.NO ? Skips.Reason.NOT_PLACED : Skips.Reason.NOT_COSMETIC, null, cur, curMeta, x, y, z);
-                if (DEBUG) cpw.mods.fml.common.FMLLog.info("[GurtEdit] kept %s:%d at %d,%d,%d", Rules.name(cur), curMeta, x, y, z);
+                skip(
+                    v != RuleSet.Verdict.NO ? Skips.Reason.NOT_PLACED : Skips.Reason.NOT_COSMETIC,
+                    null,
+                    cur,
+                    curMeta,
+                    x,
+                    y,
+                    z);
+                if (DEBUG) cpw.mods.fml.common.FMLLog
+                    .info("[GurtEdit] kept %s:%d at %d,%d,%d", Rules.name(cur), curMeta, x, y, z);
                 return false;
             }
         }
@@ -109,9 +116,15 @@ final class GurtExtent extends AbstractDelegateExtent {
         }
 
         // Claims and logging: the same events a hand edit fires.
-        if (!air && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))) {
-            skip(Skips.Reason.PROTECTED, stats.who(() -> Who.cancelled(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))),
-                cur, curMeta, x, y, z);
+        if (!air && Who.post(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))) {
+            skip(
+                Skips.Reason.PROTECTED,
+                stats.who(() -> Who.cancelled(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))),
+                cur,
+                curMeta,
+                x,
+                y,
+                z);
             return false;
         }
         BlockSnapshot snap = BlockSnapshot.getBlockSnapshot(world, x, y, z);
@@ -121,11 +134,13 @@ final class GurtExtent extends AbstractDelegateExtent {
         else if (Carpenters.isFrame(to) && toTe != null) {
             NBTTagCompound te = (NBTTagCompound) toTe.copy();
             Carpenters.setOwner(te, player);
-            out = new BaseBlock(Block.getIdFromBlock(to), toMeta, com.sk89q.worldedit.forge.NBTConverter.fromNative(te));
+            out = new BaseBlock(
+                Block.getIdFromBlock(to),
+                toMeta,
+                com.sk89q.worldedit.forge.NBTConverter.fromNative(te));
         } else out = new BaseBlock(Block.getIdFromBlock(to), toMeta);
         if (!super.setBlock(pos, out)) return false;
-        if (to != Blocks.air
-            && MinecraftForge.EVENT_BUS.post(new BlockEvent.PlaceEvent(snap, Blocks.air, player))) {
+        if (to != Blocks.air && Who.post(new BlockEvent.PlaceEvent(snap, Blocks.air, player))) {
             String who = stats.who(() -> Who.cancelled(new BlockEvent.PlaceEvent(snap, Blocks.air, player)));
             super.setBlock(pos, new BaseBlock(Block.getIdFromBlock(cur), curMeta));
             skip(Skips.Reason.PROTECTED, who, to, toMeta, x, y, z);

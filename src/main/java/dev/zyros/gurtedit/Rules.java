@@ -74,8 +74,10 @@ public final class Rules {
         if (b == Blocks.air) return "air";
         if (b.hasTileEntity(meta)) return "has a tile entity";
         if (b instanceof BlockFalling) return "falls";
-        if (b instanceof BlockLiquid || b instanceof IFluidBlock || b.getMaterial()
-            .isLiquid()) return "fluid";
+        if (b instanceof BlockLiquid || b instanceof IFluidBlock
+            || b.getMaterial()
+                .isLiquid())
+            return "fluid";
         if (b instanceof IPlantable || b instanceof BlockBush) return "plant";
         if (b.canProvidePower()) return "redstone";
         if (b instanceof BlockPortal) return "portal";
@@ -105,7 +107,8 @@ public final class Rules {
         if (v[meta] == null) {
             String why;
             try {
-                // ArchitectureCraft shapes and Carpenter's frames are tile entities but purely cosmetic; priced by their
+                // ArchitectureCraft shapes and Carpenter's frames are tile entities but purely cosmetic; priced by
+                // their
                 // NBT (Price).
                 why = Price.fromNbt(b) ? null : fixedExclusion(b, meta, w);
             } catch (Throwable t) {

@@ -83,8 +83,9 @@ final class Skips {
     List<String> summary() {
         List<String> out = new ArrayList<>();
         for (Map.Entry<String, Map<String, Entry>> r : byReason.entrySet()) {
-            List<Map.Entry<String, Entry>> types = new ArrayList<>(r.getValue()
-                .entrySet());
+            List<Map.Entry<String, Entry>> types = new ArrayList<>(
+                r.getValue()
+                    .entrySet());
             types.sort((a, b) -> b.getValue().n - a.getValue().n);
             StringBuilder sb = new StringBuilder("  ").append(count(r.getValue()))
                 .append(" ")
@@ -92,10 +93,13 @@ final class Skips {
                 .append(": ");
             for (int i = 0; i < Math.min(3, types.size()); i++) {
                 if (i > 0) sb.append(", ");
-                sb.append(types.get(i)
-                    .getKey())
+                sb.append(
+                    types.get(i)
+                        .getKey())
                     .append(" x")
-                    .append(types.get(i).getValue().n);
+                    .append(
+                        types.get(i)
+                            .getValue().n);
             }
             if (types.size() > 3) sb.append(", +")
                 .append(types.size() - 3)

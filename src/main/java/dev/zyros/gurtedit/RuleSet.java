@@ -8,7 +8,8 @@ import java.util.List;
  *
  * <p>
  * One rule per line: {@code allow|natural|deny <pattern>}. A pattern is {@code mod:name}, {@code mod:name:meta} or
- * {@code mod:*}. {@code allow}: may be placed and removed (removal refunds the item). {@code natural}: may be placed but
+ * {@code mod:*}. {@code allow}: may be placed and removed (removal refunds the item). {@code natural}: may be placed
+ * but
  * never removed, because it occurs in the world on its own (removing it would be mining). {@code deny} wins over both.
  * When allow and natural both match, natural wins. Blank lines and {@code #} comments are ignored.
  */
