@@ -35,12 +35,25 @@ final class Who {
     }
 
     /**
-     * WorldEdit's own BreakEvent listener cancels every break made while holding the wand (so a left click selects a
-     * corner). GurtEdit's edits are WorldEdit commands, so that veto is never a protection: skip it.
+     * Listeners the policy script ignores (e.g. WorldEdit's own wand veto: GurtEdit's edits are WorldEdit commands).
      */
+    private static final java.util.Map<IEventListener, Boolean> IGNORED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Clears the per-listener answers after the policy is reloaded. */
+    static void forget() {
+        IGNORED.clear();
+    }
+
+    /** Whether the policy script (ignoreVeto) says to skip this listener's cancel. Cached per listener. */
     static boolean ignored(IEventListener l) {
-        return String.valueOf(l)
-            .contains("com.sk89q.worldedit.forge.ForgeWorldEdit");
+        Boolean v = IGNORED.get(l);
+        if (v == null) {
+            Policy p = Policy.current();
+            String[] cm = classAndMethod(l);
+            v = p != null && p.ignoreVeto(cm[0] + (cm[1].isEmpty() ? "" : "." + cm[1]), modOf(cm[0]));
+            IGNORED.put(l, v);
+        }
+        return v;
     }
 
     /** Like EVENT_BUS.post, minus {@link #ignored} listeners. True if the event ended cancelled. */
@@ -73,16 +86,23 @@ final class Who {
         return null;
     }
 
-    static String describe(IEventListener l) {
-        String s = String.valueOf(l); // ASMEventHandler: "ASM: <target> <method>(<descriptor>)"
-        String cls = s.startsWith("ASM: ") ? s.substring(5) : s;
-        int cut = cls.length();
-        for (char c : new char[] { '@', ' ' }) {
-            int i = cls.indexOf(c);
-            if (i >= 0 && i < cut) cut = i;
-        }
-        cls = cls.substring(0, cut);
-        if (cls.startsWith("class ")) cls = cls.substring(6);
+    /** [class name, method name] from an ASMEventHandler's toString "ASM: <target> <method>(<desc>)". */
+    static String[] classAndMethod(IEventListener l) {
+        String s = String.valueOf(l);
+        String rest = s.startsWith("ASM: ") ? s.substring(5) : s;
+        if (rest.startsWith("class ")) rest = rest.substring(6);
+        int sp = rest.indexOf(' ');
+        String target = sp < 0 ? rest : rest.substring(0, sp);
+        String method = sp < 0 ? "" : rest.substring(sp + 1);
+        int at = target.indexOf('@');
+        if (at >= 0) target = target.substring(0, at);
+        int paren = method.indexOf('(');
+        if (paren >= 0) method = method.substring(0, paren);
+        return new String[] { target, method.trim() };
+    }
+
+    /** The mod a class comes from, by its jar name ("worldedit"), or "" if unknown. */
+    static String modOf(String cls) {
         try {
             CodeSource src = Class.forName(cls, false, Who.class.getClassLoader())
                 .getProtectionDomain()
@@ -94,10 +114,15 @@ final class Who {
                 if (bang >= 0) p = p.substring(0, bang);
                 String jar = p.substring(p.lastIndexOf('/') + 1)
                     .replaceAll("\\.jar$", "");
-                String mod = jar.replaceAll("[-_ ]?\\d.*$", "");
-                if (!mod.isEmpty()) return mod + " (" + cls.substring(cls.lastIndexOf('.') + 1) + ")";
+                return jar.replaceAll("[-_ ]?\\d.*$", "");
             }
         } catch (Throwable ignored) {}
-        return cls;
+        return "";
+    }
+
+    static String describe(IEventListener l) {
+        String cls = classAndMethod(l)[0];
+        String mod = modOf(cls);
+        return mod.isEmpty() ? cls : mod + " (" + cls.substring(cls.lastIndexOf('.') + 1) + ")";
     }
 }

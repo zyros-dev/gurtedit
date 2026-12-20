@@ -55,11 +55,27 @@ Tile entities priced from their NBT (`Price`): ArchitectureCraft shapes (`ArchCr
 Carpenter's frames (`Carpenters`: block, slope, stairs; the frame item plus every cover, dye and illuminator item, i.e.
 exactly what breaking it drops; covers must be whitelisted; overlays refused; the paster becomes owner).
 
-On top of the list `Rules.fixedExclusion` always refuses (other) tile entities, falling blocks, fluids, plants, redstone power
-sources, beacon bases (catches every Chisel metal block), enchanting-power blocks, ladders, vines, ice, soul sand,
-cobwebs, doors and gates, portals, unbreakable blocks and blocks without a block item. Resolved on the 2.9.2 pack: 385
-blocks allowed (327 Chisel, 41 Ztones, 51 vanilla incl. natural), 34 matched-but-refused (`/gurtedit dump` writes
-`config/gurtedit-resolved.txt`).
+## The policy script
+
+On top of the list, `config/gurtedit-policy.js` decides (written from `src/main/resources/assets/gurtedit/default-policy.js`
+on first start; edit, then `/gurtedit reload`, no restart). It is JavaScript run by an embedded Rhino (shaded into the jar
+under `dev.zyros.gurtedit.shadow`), with no Java access and an instruction limit per call. Two functions:
+
+- `exclude(b)`: a reason string to refuse a block type for every edit, or null. The default refuses (other) tile
+  entities, falling blocks, fluids, plants, redstone power sources, beacon bases (catches every Chisel metal block),
+  enchanting-power blocks, ladders, vines, ice, soul sand, cobwebs, doors and gates, portals, unbreakable blocks and
+  blocks without a block item. `b` carries the facts (`name`, `mod`, `meta`, `is("BlockFalling")` over every superclass
+  and interface, `tileEntity`, `liquid`, `power`, `hardness`, `beaconBase`, `enchantPower`, `blockItem`, `doubleSlab`).
+- `ignoreVeto(listener, mod)`: true to ignore a Forge listener's cancel when GurtEdit checks a break or place as the
+  player. The default ignores WorldEdit's own wand veto (it cancels every break while the wand is held).
+
+Answers are cached per block and per listener until the next reload. A reload that fails (syntax error, a missing
+function, an endless loop caught by the self-test) is reported with the line and the previous policy stays. An error at
+edit time refuses the block (`policy error: ...`) and counts the veto. If the file is broken at startup the bundled
+default is used. Pricing of NBT blocks (Carpenter's, ArchitectureCraft) and inventory charging stay in Java.
+
+Resolved on the 2.9.2 pack: 385 blocks allowed (327 Chisel, 41 Ztones, 51 vanilla incl. natural), 34
+matched-but-refused (`/gurtedit dump` writes `config/gurtedit-resolved.txt`).
 
 `/gurtedit` for players: help, or (holding a block, or `/gurtedit chisel:marble:3`) whether it is allowed and why not.
 

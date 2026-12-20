@@ -11,28 +11,14 @@ import java.util.Map;
 import java.util.Random;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockBush;
-import net.minecraft.block.BlockDoor;
-import net.minecraft.block.BlockFalling;
-import net.minecraft.block.BlockFenceGate;
-import net.minecraft.block.BlockIce;
-import net.minecraft.block.BlockLadder;
-import net.minecraft.block.BlockLiquid;
-import net.minecraft.block.BlockPortal;
 import net.minecraft.block.BlockSlab;
-import net.minecraft.block.BlockSoulSand;
-import net.minecraft.block.BlockTrapDoor;
-import net.minecraft.block.BlockVine;
-import net.minecraft.block.BlockWeb;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import net.minecraftforge.common.IPlantable;
-import net.minecraftforge.fluids.IFluidBlock;
 
-/** Whitelist plus the fixed safety exclusions, resolved per block and meta (cached). */
+/** Whitelist plus the policy script's exclusions (Policy), resolved per block and meta (cached). */
 public final class Rules {
 
     private static final Random RAND = new Random();
@@ -69,32 +55,11 @@ public final class Rules {
         return n == null ? null : n.toString();
     }
 
-    /** Null when the block is not excluded by the fixed rules, else the reason. */
-    public static String fixedExclusion(Block b, int meta, World w) {
+    /** Null when the policy script does not exclude the block, else the reason. No policy loaded refuses all. */
+    static String fixedExclusion(Block b, int meta, World w) {
         if (b == Blocks.air) return "air";
-        if (b.hasTileEntity(meta)) return "has a tile entity";
-        if (b instanceof BlockFalling) return "falls";
-        if (b instanceof BlockLiquid || b instanceof IFluidBlock
-            || b.getMaterial()
-                .isLiquid())
-            return "fluid";
-        if (b instanceof IPlantable || b instanceof BlockBush) return "plant";
-        if (b.canProvidePower()) return "redstone";
-        if (b instanceof BlockPortal) return "portal";
-        if (b instanceof BlockIce) return "melts into water";
-        if (b instanceof BlockSoulSand) return "functional (soul sand)";
-        if (b instanceof BlockLadder || b instanceof BlockVine) return "climbable";
-        if (b instanceof BlockWeb) return "trap";
-        if (b instanceof BlockDoor || b instanceof BlockFenceGate || b instanceof BlockTrapDoor) return "door or gate";
-        if (b.getBlockHardness(w, 0, 0, 0) < 0) return "unbreakable";
-        try {
-            if (b.isBeaconBase(w, 0, 0, 0, 0, 0, 0)) return "beacon base";
-        } catch (Throwable ignored) {}
-        try {
-            if (b.getEnchantPowerBonus(w, 0, 0, 0) > 0) return "enchanting power";
-        } catch (Throwable ignored) {}
-        if (!(Item.getItemFromBlock(b) instanceof ItemBlock) && !isDoubleSlab(b)) return "no block item";
-        return null;
+        Policy p = Policy.current();
+        return p == null ? "no policy loaded" : p.exclude(b, meta, w);
     }
 
     public synchronized RuleSet.Verdict verdict(Block b, int meta, World w) {

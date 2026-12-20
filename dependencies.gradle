@@ -36,5 +36,6 @@
 dependencies {
     // WorldEdit-GTNH (GTNewHorizons/worldedit-gtnh), also installed on the server from server/config/mods.lock.
     compileOnly("com.github.GTNewHorizons:worldedit-gtnh:1.0.3:dev") { transitive = false }
+    shadowImplementation("org.mozilla:rhino:1.7.15")
     testImplementation("junit:junit:4.13.2")
 }

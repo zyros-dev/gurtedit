@@ -63,6 +63,23 @@ public class GurtEdit {
             .resolve("gurtedit-whitelist.txt");
     }
 
+    static Path policyFile() {
+        return whitelistFile().resolveSibling(Policy.FILE);
+    }
+
+    /** Loads config/gurtedit-policy.js and installs it. Null on success, else the error (old policy kept). */
+    static String reloadPolicy() {
+        try {
+            Policy.install(Policy.load(policyFile()));
+            Who.forget();
+            return null;
+        } catch (Policy.Bad e) {
+            return "policy not loaded: " + e.getMessage();
+        } catch (Throwable e) { // incl. a class-loading Error: GurtEdit then refuses edits, the server still starts
+            return "policy not loaded: " + e;
+        }
+    }
+
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         RuleSet set;
@@ -73,6 +90,15 @@ public class GurtEdit {
             set = RuleSet.parse(new ArrayList<>());
         }
         for (String err : set.errors()) FMLLog.warning("[GurtEdit] whitelist %s", err);
+        String perr = reloadPolicy();
+        if (perr != null) {
+            FMLLog.severe("[GurtEdit] %s; using the bundled default policy", perr);
+            try {
+                Policy.install(Policy.compile(Policy.bundled(), "default-policy.js"));
+            } catch (Throwable e) {
+                FMLLog.severe("[GurtEdit] bundled policy failed, every block is refused: %s", e);
+            }
+        }
         rules = new Rules(set);
         placed.rules = rules;
         gate = new Gate(rules, !"false".equals(System.getProperty("gurtedit.exemptOps")), placed);
@@ -236,6 +262,10 @@ public class GurtEdit {
         private void admin(ICommandSender s, String sub) throws IOException {
             switch (sub) {
                 case "reload": {
+                    String perr = reloadPolicy();
+                    if (perr != null)
+                        say(s, "[GurtEdit] " + perr + " (previous policy still in force)", EnumChatFormatting.RED);
+                    else say(s, "[GurtEdit] reloaded " + Policy.FILE, EnumChatFormatting.GRAY);
                     RuleSet set = Rules.load(whitelistFile());
                     rules.replace(set);
                     say(
