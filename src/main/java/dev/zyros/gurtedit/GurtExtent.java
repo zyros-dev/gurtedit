@@ -61,7 +61,7 @@ final class GurtExtent extends AbstractDelegateExtent {
         int curMeta = world.getBlockMetadata(x, y, z);
         if (cur == to && !Price.fromNbt(to) && (curMeta == toMeta || to == Blocks.air)) return false;
         if (player.isDead || player.playerNetServerHandler == null) {
-            stats.denied++;
+            skip(Skips.Reason.PROTECTED, "(you were offline or dead)", cur, curMeta, x, y, z);
             return false;
         }
 
@@ -75,16 +75,11 @@ final class GurtExtent extends AbstractDelegateExtent {
                 NBTTagCompound curTe = Price.fromNbt(cur) ? Price.teAt(world, x, y, z) : null;
                 refund = Price.of(cur, curMeta, curTe, gate.rules, world);
                 if (refund == null) {
-                    stats.notCosmetic++;
-                    stats.lastRefused = cur;
+                    skip(Skips.Reason.NOT_COSMETIC, null, cur, curMeta, x, y, z);
                     return false;
                 }
             } else if (to == Blocks.air || !isSoft(cur, curMeta, x, y, z)) {
-                if (v != RuleSet.Verdict.NO) stats.notPlaced++;
-                else {
-                    stats.notCosmetic++;
-                    stats.lastRefused = cur;
-                }
+                skip(v != RuleSet.Verdict.NO ? Skips.Reason.NOT_PLACED : Skips.Reason.NOT_COSMETIC, null, cur, curMeta, x, y, z);
                 if (DEBUG) cpw.mods.fml.common.FMLLog.info("[GurtEdit] kept %s:%d at %d,%d,%d", Rules.name(cur), curMeta, x, y, z);
                 return false;
             }
@@ -99,25 +94,24 @@ final class GurtExtent extends AbstractDelegateExtent {
             if (gate.rules.verdict(to, toMeta, world) != RuleSet.Verdict.NO)
                 cost = Price.of(to, toMeta, toTe, gate.rules, world);
             if (cost == null) {
-                stats.notCosmetic++;
-                stats.lastRefused = to;
+                skip(Skips.Reason.NOT_COSMETIC, null, to, toMeta, x, y, z);
                 return false;
             }
             ItemStack lack = Price.missing(player.inventory, cost);
             if (lack != null) {
-                stats.missing++;
-                stats.lastMissing = lack;
+                stats.skips.add(Skips.Reason.OUT_OF, null, lack.getDisplayName(), x, y, z);
                 return false;
             }
         }
         if (refund != null && !Price.fits(player.inventory, refund, cost)) {
-            stats.full++;
+            skip(Skips.Reason.FULL, null, cur, curMeta, x, y, z);
             return false;
         }
 
         // Claims and logging: the same events a hand edit fires.
         if (!air && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))) {
-            stats.denied++;
+            skip(Skips.Reason.PROTECTED, stats.who(() -> Who.cancelled(new BlockEvent.BreakEvent(x, y, z, world, cur, curMeta, player))),
+                cur, curMeta, x, y, z);
             return false;
         }
         BlockSnapshot snap = BlockSnapshot.getBlockSnapshot(world, x, y, z);
@@ -132,8 +126,9 @@ final class GurtExtent extends AbstractDelegateExtent {
         if (!super.setBlock(pos, out)) return false;
         if (to != Blocks.air
             && MinecraftForge.EVENT_BUS.post(new BlockEvent.PlaceEvent(snap, Blocks.air, player))) {
+            String who = stats.who(() -> Who.cancelled(new BlockEvent.PlaceEvent(snap, Blocks.air, player)));
             super.setBlock(pos, new BaseBlock(Block.getIdFromBlock(cur), curMeta));
-            stats.denied++;
+            skip(Skips.Reason.PROTECTED, who, to, toMeta, x, y, z);
             return false;
         }
 
@@ -149,6 +144,10 @@ final class GurtExtent extends AbstractDelegateExtent {
         else gate.placed.add(world, x, y, z);
         stats.dirty = true;
         return true;
+    }
+
+    private void skip(Skips.Reason r, String detail, Block b, int meta, int x, int y, int z) {
+        stats.skips.add(r, detail, Skips.name(b, meta), x, y, z);
     }
 
     /** Clearable without a refund: replaceable plants and snow layers, never fluids or tile entities. */

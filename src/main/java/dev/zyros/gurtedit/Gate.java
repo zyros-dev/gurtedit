@@ -29,19 +29,32 @@ public final class Gate {
 
     static final class Stats {
 
-        int placed, removed, missing, notCosmetic, notPlaced, denied, full, entities;
-        ItemStack lastMissing;
-        Block lastRefused;
+        int placed, removed, entities;
+        final Skips skips = new Skips();
         boolean dirty;
+        private int lookups;
+        private String lastWho;
 
         boolean any() {
-            return dirty || placed + removed + missing + notCosmetic + notPlaced + denied + full + entities > 0;
+            return dirty || placed + removed + entities + skips.total > 0;
+        }
+
+        /** Who cancelled: looked up for the first few cancels of an edit, then the last answer is reused. */
+        String who(java.util.function.Supplier<String> lookup) {
+            if (lookups < 3) {
+                lookups++;
+                String w = lookup.get();
+                if (w != null) lastWho = w;
+            }
+            return lastWho;
         }
     }
 
     final Rules rules;
     final boolean exemptOps;
     private final Map<UUID, Stats> stats = new HashMap<>();
+    /** The last edit's skips per player, for /gurtedit why. */
+    final Map<UUID, Skips> last = new HashMap<>();
     final Placed placed;
 
     Gate(Rules rules, boolean exemptOps, Placed placed) {
@@ -96,6 +109,7 @@ public final class Gate {
             if (p != null) {
                 p.inventoryContainer.detectAndSendChanges();
                 report(p, s);
+                if (s.skips.total > 0) last.put(en.getKey(), s.skips);
             }
             en.setValue(new Stats());
         }
@@ -104,6 +118,7 @@ public final class Gate {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         stats.remove(e.player.getUniqueID());
+        last.remove(e.player.getUniqueID());
     }
 
     private static void report(EntityPlayerMP p, Stats s) {
@@ -112,34 +127,22 @@ public final class Gate {
         if (s.removed > 0) sb.append(", ")
             .append(s.removed)
             .append(" given back");
-        if (s.missing > 0) sb.append(", ")
-            .append(s.missing)
-            .append(" skipped (out of ")
-            .append(s.lastMissing == null ? "blocks" : s.lastMissing.getDisplayName())
-            .append(")");
-        if (s.notCosmetic > 0) {
-            sb.append(", ")
-                .append(s.notCosmetic)
-                .append(" skipped (not cosmetic");
-            if (s.lastRefused != null) sb.append(": ")
-                .append(s.lastRefused.getLocalizedName());
-            sb.append(")");
-        }
-        if (s.notPlaced > 0) sb.append(", ")
-            .append(s.notPlaced)
-            .append(" skipped (not player-placed)");
-        if (s.denied > 0) sb.append(", ")
-            .append(s.denied)
-            .append(" skipped (protected)");
-        if (s.full > 0) sb.append(", ")
-            .append(s.full)
-            .append(" skipped (inventory full)");
-        if (s.entities > 0) sb.append(", ")
+        if (s.skips.total > 0) sb.append(", ")
+            .append(s.skips.total)
+            .append(" skipped:");
+        if (s.entities > 0) sb.append(" (")
             .append(s.entities)
-            .append(" entities not pasted");
-        ChatComponentText t = new ChatComponentText(sb.toString());
+            .append(" entities not pasted)");
+        say(p, sb.toString(), EnumChatFormatting.LIGHT_PURPLE);
+        if (s.skips.total == 0) return;
+        for (String line : s.skips.summary()) say(p, line, EnumChatFormatting.GRAY);
+        say(p, "  /gurtedit why: what each reason means and every position", EnumChatFormatting.DARK_GRAY);
+    }
+
+    static void say(EntityPlayerMP p, String msg, EnumChatFormatting c) {
+        ChatComponentText t = new ChatComponentText(msg);
         t.getChatStyle()
-            .setColor(EnumChatFormatting.LIGHT_PURPLE);
+            .setColor(c);
         p.addChatMessage(t);
     }
 }

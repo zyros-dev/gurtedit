@@ -131,6 +131,8 @@ public class GurtEdit {
                     admin(s, sub);
                 } else if (EDITS.contains(sub) && admin(s)) {
                     edit(s, sub, args);
+                } else if ("why".equals(sub) && s instanceof EntityPlayerMP) {
+                    why((EntityPlayerMP) s, args);
                 } else if (s instanceof EntityPlayerMP) {
                     check((EntityPlayerMP) s, args);
                 } else {
@@ -239,6 +241,28 @@ public class GurtEdit {
             }
         }
 
+        /** /gurtedit why [page]: the last edit's skipped blocks, by reason, with what the reason means and where. */
+        private void why(EntityPlayerMP p, String[] args) {
+            Skips sk = gate.last.get(p.getUniqueID());
+            if (sk == null) {
+                say(p, "Nothing was skipped in your last edit (or you have not edited since logging in).", EnumChatFormatting.GRAY);
+                return;
+            }
+            List<String> lines = sk.details();
+            int per = 9, pages = (lines.size() + per - 1) / per;
+            int page = 1;
+            if (args.length > 1) try {
+                page = Integer.parseInt(args[1]);
+            } catch (NumberFormatException ignored) {}
+            page = Math.max(1, Math.min(pages, page));
+            say(p, "GurtEdit, last edit: " + sk.total + " skipped (page " + page + "/" + pages + ")", EnumChatFormatting.LIGHT_PURPLE);
+            for (String l : lines.subList((page - 1) * per, Math.min(lines.size(), page * per))) {
+                if (l.startsWith("#")) say(p, l.substring(1), EnumChatFormatting.YELLOW);
+                else say(p, l, EnumChatFormatting.GRAY);
+            }
+            if (page < pages) say(p, "/gurtedit why " + (page + 1) + " for more", EnumChatFormatting.DARK_GRAY);
+        }
+
         private void check(EntityPlayerMP p, String[] args) {
             ItemStack stack;
             if (args.length == 0 || "hand".equalsIgnoreCase(args[0])) {
@@ -247,7 +271,7 @@ public class GurtEdit {
                     say(p, "GurtEdit: WorldEdit for cosmetic blocks only. Every block you place comes out of your inventory;", EnumChatFormatting.LIGHT_PURPLE);
                     say(p, "It only removes blocks players placed (given back to you); terrain, world-generated and functional blocks stay.", EnumChatFormatting.LIGHT_PURPLE);
                     say(p, "Wooden axe: left/right click to select, then //set, //replace, //walls, //copy, //paste, //undo ...", EnumChatFormatting.GRAY);
-                    say(p, "/gurtedit while holding a block says whether it is allowed.", EnumChatFormatting.GRAY);
+                    say(p, "/gurtedit while holding a block says whether it is allowed; /gurtedit why explains what your last edit skipped.", EnumChatFormatting.GRAY);
                     return;
                 }
             } else {
