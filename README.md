@@ -45,12 +45,17 @@ radius 50, and every command logged to `config/worldedit/worldedit.log`.
 ## The whitelist
 
 `config/gurtedit-whitelist.txt` (host `~/gtnh/server/config/`, written from the bundled default on first start; edit,
-then `/gurtedit reload` as op or console). Lines `allow|natural|deny <mod:name[:meta]>`, `mod:*` for a whole mod; deny
+then `/gurtedit reload` as op or console; or, op or console, `/gurtedit allow|natural|deny <mod:name[:meta]|hand>` and
+`/gurtedit unlist <pattern>`, which edit the file and reload in one step). Lines `allow|natural|deny <mod:name[:meta]>`, `mod:*` for a whole mod; deny
 wins, then natural (place, never remove: it occurs in the world, removing it would be mining). Default: vanilla building
 blocks, Chisel, ChiselTones, Ztones; stone, dirt, grass, logs, leaves, netherrack, clay, sandstone:0 and the like are
 natural; `Ztones:booster` (speed pad) denied.
 
-On top of the list `Rules.fixedExclusion` always refuses tile entities, falling blocks, fluids, plants, redstone power
+Tile entities priced from their NBT (`Price`): ArchitectureCraft shapes (`ArchCraft`, the exact shape item) and
+Carpenter's frames (`Carpenters`: block, slope, stairs; the frame item plus every cover, dye and illuminator item, i.e.
+exactly what breaking it drops; covers must be whitelisted; overlays refused; the paster becomes owner).
+
+On top of the list `Rules.fixedExclusion` always refuses (other) tile entities, falling blocks, fluids, plants, redstone power
 sources, beacon bases (catches every Chisel metal block), enchanting-power blocks, ladders, vines, ice, soul sand,
 cobwebs, doors and gates, portals, unbreakable blocks and blocks without a block item. Resolved on the 2.9.2 pack: 385
 blocks allowed (327 Chisel, 41 Ztones, 51 vanilla incl. natural), 34 matched-but-refused (`/gurtedit dump` writes

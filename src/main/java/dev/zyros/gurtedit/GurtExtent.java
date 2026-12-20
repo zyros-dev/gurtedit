@@ -1,11 +1,12 @@
 package dev.zyros.gurtedit;
 
+import java.util.List;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
@@ -58,7 +59,7 @@ final class GurtExtent extends AbstractDelegateExtent {
         if (to == null) to = Blocks.air;
         Block cur = world.getBlock(x, y, z);
         int curMeta = world.getBlockMetadata(x, y, z);
-        if (cur == to && !ArchCraft.isShape(to) && (curMeta == toMeta || to == Blocks.air)) return false;
+        if (cur == to && !Price.fromNbt(to) && (curMeta == toMeta || to == Blocks.air)) return false;
         if (player.isDead || player.playerNetServerHandler == null) {
             stats.denied++;
             return false;
@@ -67,21 +68,12 @@ final class GurtExtent extends AbstractDelegateExtent {
         // What is there now: nothing, something soft (tall grass, snow layer: only cleared to place a block), or a
         // block a player placed (owner 20 Dec: WorldEdit removes only player-placed blocks, anyone's), given back.
         boolean air = cur.isAir(world, x, y, z);
-        ItemStack refund = null;
+        List<ItemStack> refund = null;
         if (!air) {
             RuleSet.Verdict v = gate.rules.verdict(cur, curMeta, world);
             if (v != RuleSet.Verdict.NO && gate.placed.has(world, x, y, z)) {
-                if (ArchCraft.isShape(cur)) {
-                    TileEntity te = world.getTileEntity(x, y, z);
-                    NBTTagCompound curTe = null;
-                    if (te != null) {
-                        curTe = new NBTTagCompound();
-                        te.writeToNBT(curTe);
-                    }
-                    refund = ArchCraft.costOf(cur, curMeta, curTe, gate.rules, world);
-                } else {
-                    refund = Rules.costOf(cur, curMeta);
-                }
+                NBTTagCompound curTe = Price.fromNbt(cur) ? Price.teAt(world, x, y, z) : null;
+                refund = Price.of(cur, curMeta, curTe, gate.rules, world);
                 if (refund == null) {
                     stats.notCosmetic++;
                     stats.lastRefused = cur;
@@ -99,34 +91,28 @@ final class GurtExtent extends AbstractDelegateExtent {
         }
 
         // What goes there: air (a removal) or a whitelisted block paid for from the inventory.
-        ItemStack cost = null;
-        RuleSet.Verdict toVerdict = RuleSet.Verdict.NO;
+        List<ItemStack> cost = null;
+        NBTTagCompound toTe = null;
         if (to != Blocks.air) {
-            toVerdict = gate.rules.verdict(to, toMeta, world);
-            if (toVerdict == RuleSet.Verdict.NO) cost = null;
-            else if (ArchCraft.isShape(to)) {
-                NBTTagCompound toTe = block.getNbtData() == null ? null
-                    : com.sk89q.worldedit.forge.NBTConverter.toNative(block.getNbtData());
-                cost = ArchCraft.costOf(to, toMeta, toTe, gate.rules, world);
-            } else cost = Rules.costOf(to, toMeta);
+            if (Price.fromNbt(to) && block.getNbtData() != null)
+                toTe = com.sk89q.worldedit.forge.NBTConverter.toNative(block.getNbtData());
+            if (gate.rules.verdict(to, toMeta, world) != RuleSet.Verdict.NO)
+                cost = Price.of(to, toMeta, toTe, gate.rules, world);
             if (cost == null) {
                 stats.notCosmetic++;
                 stats.lastRefused = to;
                 return false;
             }
-            if (Inv.count(player.inventory, cost) < cost.stackSize) {
+            ItemStack lack = Price.missing(player.inventory, cost);
+            if (lack != null) {
                 stats.missing++;
-                stats.lastMissing = cost;
+                stats.lastMissing = lack;
                 return false;
             }
         }
-        if (refund != null) {
-            int room = Inv.room(player.inventory, refund);
-            if (cost != null && Inv.same(refund, cost)) room += cost.stackSize;
-            if (room < refund.stackSize) {
-                stats.full++;
-                return false;
-            }
+        if (refund != null && !Price.fits(player.inventory, refund, cost)) {
+            stats.full++;
+            return false;
         }
 
         // Claims and logging: the same events a hand edit fires.
@@ -135,8 +121,14 @@ final class GurtExtent extends AbstractDelegateExtent {
             return false;
         }
         BlockSnapshot snap = BlockSnapshot.getBlockSnapshot(world, x, y, z);
-        // Shapes keep their tile entity NBT (shape and material); everything else is written bare.
-        BaseBlock out = ArchCraft.isShape(to) ? block : new BaseBlock(Block.getIdFromBlock(to), toMeta);
+        // Shapes and frames keep their tile entity NBT (shape, material, covers, facing); everything else is bare.
+        BaseBlock out;
+        if (ArchCraft.isShape(to)) out = block;
+        else if (Carpenters.isFrame(to) && toTe != null) {
+            NBTTagCompound te = (NBTTagCompound) toTe.copy();
+            Carpenters.setOwner(te, player);
+            out = new BaseBlock(Block.getIdFromBlock(to), toMeta, com.sk89q.worldedit.forge.NBTConverter.fromNative(te));
+        } else out = new BaseBlock(Block.getIdFromBlock(to), toMeta);
         if (!super.setBlock(pos, out)) return false;
         if (to != Blocks.air
             && MinecraftForge.EVENT_BUS.post(new BlockEvent.PlaceEvent(snap, Blocks.air, player))) {
@@ -146,11 +138,11 @@ final class GurtExtent extends AbstractDelegateExtent {
         }
 
         if (cost != null) {
-            Inv.take(player.inventory, cost);
+            for (ItemStack c : cost) Inv.take(player.inventory, c);
             stats.placed++;
         }
         if (refund != null) {
-            Inv.give(player.inventory, refund);
+            for (ItemStack r : refund) Inv.give(player.inventory, r);
             stats.removed++;
         }
         if (to == Blocks.air) gate.placed.remove(world, x, y, z);

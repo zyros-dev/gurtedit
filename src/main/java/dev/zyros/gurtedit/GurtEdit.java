@@ -86,7 +86,10 @@ public class GurtEdit {
         FMLLog.info("[GurtEdit] %d whitelist rules, ops exempt: %s", set.size(), gate.exemptOps);
     }
 
-    /** /gurtedit [hand|item]: help, or whether a block is allowed. reload|dump|status: operators and console only. */
+    /**
+     * /gurtedit [hand|item]: help, or whether a block is allowed. Operators and console only: reload, dump, status, and
+     * allow|natural|deny|unlist &lt;mod:name[:meta]|hand&gt;, which edit the whitelist file and reload it (no restart).
+     */
     final class Cmd extends CommandBase {
 
         @Override
@@ -126,13 +129,94 @@ public class GurtEdit {
             try {
                 if (("reload".equals(sub) || "dump".equals(sub) || "status".equals(sub)) && admin(s)) {
                     admin(s, sub);
+                } else if (EDITS.contains(sub) && admin(s)) {
+                    edit(s, sub, args);
                 } else if (s instanceof EntityPlayerMP) {
                     check((EntityPlayerMP) s, args);
                 } else {
-                    say(s, "/gurtedit reload|dump|status", EnumChatFormatting.GRAY);
+                    say(s, ADMIN_USAGE, EnumChatFormatting.GRAY);
                 }
             } catch (IOException e) {
                 say(s, "[GurtEdit] " + e, EnumChatFormatting.RED);
+            }
+        }
+
+        private final java.util.Set<String> EDITS = new java.util.HashSet<>(
+            java.util.Arrays.asList("allow", "natural", "deny", "unlist"));
+        private static final String ADMIN_USAGE = "/gurtedit reload|dump|status, /gurtedit allow|natural|deny|unlist <mod:name[:meta]|hand>";
+
+        /** Appends (or for unlist removes) one whitelist line, then reloads. */
+        private void edit(ICommandSender s, String kind, String[] args) throws IOException {
+            if (args.length != 2) {
+                say(s, ADMIN_USAGE, EnumChatFormatting.RED);
+                say(s, "allow: place and remove; natural: place only; deny: never; unlist: drop the lines for it. hand = the block you hold, all colours/variants.", EnumChatFormatting.GRAY);
+                return;
+            }
+            String pat = args[1];
+            Block probe = null;
+            int probeMeta = 0;
+            if ("hand".equalsIgnoreCase(pat)) {
+                ItemStack held = s instanceof EntityPlayerMP ? ((EntityPlayerMP) s).getHeldItem() : null;
+                int[] pl = Rules.placementOf(held);
+                if (pl == null) {
+                    say(s, "Hold the block you mean.", EnumChatFormatting.RED);
+                    return;
+                }
+                probe = Block.getBlockById(pl[0]);
+                probeMeta = pl[1];
+                pat = Rules.name(probe);
+            } else {
+                if (!pat.contains(":")) pat = "minecraft:" + pat;
+                String[] p = pat.split(":");
+                probe = Block.getBlockFromName(p[0] + ":" + p[1]);
+                if (p.length == 3 && p[2].chars()
+                    .allMatch(Character::isDigit)) probeMeta = Integer.parseInt(p[2]);
+                if (probe == null && !"*".equals(p[1])) {
+                    say(s, "No block called " + p[0] + ":" + p[1] + ".", EnumChatFormatting.RED);
+                    return;
+                }
+            }
+            RuleSet one = RuleSet.parse(java.util.Collections.singletonList("allow " + pat));
+            if (!one.errors()
+                .isEmpty()) {
+                say(s, "Bad pattern: " + one.errors()
+                    .get(0), EnumChatFormatting.RED);
+                return;
+            }
+            Path f = whitelistFile();
+            Rules.load(f); // writes the default if missing
+            List<String> lines = new ArrayList<>(Files.readAllLines(f, StandardCharsets.UTF_8));
+            String who = s.getCommandSenderName();
+            if ("unlist".equals(kind)) {
+                int before = lines.size();
+                final String target = pat;
+                lines.removeIf(l -> {
+                    String body = l.contains("#") ? l.substring(0, l.indexOf('#')) : l;
+                    String[] parts = body.trim()
+                        .split("\\s+");
+                    return parts.length == 2 && parts[1].equals(target);
+                });
+                int gone = before - lines.size();
+                if (gone == 0) {
+                    say(s, "No whitelist line for " + pat + " (a mod-wide rule like chisel:* may still cover it).", EnumChatFormatting.YELLOW);
+                    return;
+                }
+                say(s, "[GurtEdit] removed " + gone + " line(s) for " + pat, EnumChatFormatting.GRAY);
+            } else {
+                lines.add(kind + " " + pat + "   # " + who + " " + java.time.LocalDate.now());
+            }
+            Files.write(f, lines, StandardCharsets.UTF_8);
+            RuleSet set = Rules.load(f);
+            rules.replace(set);
+            FMLLog.info("[GurtEdit] %s: %s %s (%d rules)", who, kind, pat, set.size());
+            if (!"unlist".equals(kind)) say(s, "[GurtEdit] " + kind + " " + pat + " added, " + set.size() + " rules", EnumChatFormatting.GRAY);
+            if (probe != null) {
+                World w = s.getEntityWorld();
+                RuleSet.Verdict v = rules.verdict(probe, probeMeta, w);
+                String n = Rules.name(probe) + ":" + probeMeta;
+                if (v == RuleSet.Verdict.PLACE_AND_REMOVE) say(s, n + " now: place and remove.", EnumChatFormatting.GREEN);
+                else if (v == RuleSet.Verdict.PLACE_ONLY) say(s, n + " now: place only.", EnumChatFormatting.YELLOW);
+                else say(s, n + " now: not allowed (" + rules.why(probe, probeMeta, w) + ").", EnumChatFormatting.RED);
             }
         }
 

@@ -73,6 +73,12 @@ allow Ztones:*
 # ArchitectureCraft sawbench shapes (slopes, roofs, cylinders...): paid with the exact shape item (shape + material)
 allow ArchitectureCraft:shape
 allow ArchitectureCraft:shapeSE   # glowing shapes (glow brush)
+# Carpenter's Blocks frames: paid with the frame plus its cover/dye/glowstone items; covers must be whitelisted blocks
+allow CarpentersBlocks:blockCarpentersBlock
+allow CarpentersBlocks:blockCarpentersSlope
+allow CarpentersBlocks:blockCarpentersStairs
+# Et Futurum concrete (cowfishh, 20 Dec)
+allow etfuturum:concrete
 
 # --- functional blocks inside the mods above ---
 deny Ztones:booster        # speed pad
