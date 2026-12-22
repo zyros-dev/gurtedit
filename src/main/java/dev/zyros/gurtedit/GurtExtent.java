@@ -128,9 +128,10 @@ final class GurtExtent extends AbstractDelegateExtent {
             return false;
         }
         BlockSnapshot snap = BlockSnapshot.getBlockSnapshot(world, x, y, z);
-        // Shapes and frames keep their tile entity NBT (shape, material, covers, facing); everything else is bare.
+        // Shapes, frames and microblocks keep their tile entity NBT (shape, material, covers, facing); everything else
+        // is bare.
         BaseBlock out;
-        if (ArchCraft.isShape(to)) out = block;
+        if (ArchCraft.isShape(to) || Micro.isBlock(to)) out = block;
         else if (Carpenters.isFrame(to) && toTe != null) {
             NBTTagCompound te = (NBTTagCompound) toTe.copy();
             Carpenters.setOwner(te, player);

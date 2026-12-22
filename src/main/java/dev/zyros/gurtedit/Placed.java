@@ -115,7 +115,8 @@ public final class Placed {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onBreak(BlockEvent.BreakEvent e) {
-        if (!e.world.isRemote) remove(e.world, e.x, e.y, e.z);
+        if (e.world.isRemote || Micro.staysAfterBreak(e.world, e.x, e.y, e.z, e.block)) return;
+        remove(e.world, e.x, e.y, e.z);
     }
 
     // Persistence in the chunk NBT. Unload fires before the last save, so an unloaded chunk's entry is dropped only

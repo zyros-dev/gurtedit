@@ -77,6 +77,9 @@ allow ArchitectureCraft:shapeSE   # glowing shapes (glow brush)
 allow CarpentersBlocks:blockCarpentersBlock
 allow CarpentersBlocks:blockCarpentersSlope
 allow CarpentersBlocks:blockCarpentersStairs
+# Forge Microblocks (covers, panels, slabs, strips, posts, nooks): paid with the exact microblock items; a block that also
+# holds a cable, pipe or any other part is refused
+allow ForgeMultipart:block
 # Et Futurum concrete (cowfishh, 20 Dec)
 allow etfuturum:concrete
 

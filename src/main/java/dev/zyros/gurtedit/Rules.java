@@ -121,6 +121,10 @@ public final class Rules {
 
     /** The block and meta an inventory item places (as plain right-click would, facing ignored). */
     public static int[] placementOf(ItemStack stack) {
+        if (Micro.isItem(stack)) {
+            Block m = Block.getBlockFromName(Micro.BLOCK);
+            return m == null ? null : new int[] { Block.getIdFromBlock(m), 0 };
+        }
         if (stack == null || !(stack.getItem() instanceof ItemBlock)) return null;
         Block b = Block.getBlockFromItem(stack.getItem());
         if (b == null || b == Blocks.air) return null;

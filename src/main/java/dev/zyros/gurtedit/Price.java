@@ -17,7 +17,7 @@ final class Price {
 
     /** Blocks whose price (and whose write) depends on their tile entity NBT. */
     static boolean fromNbt(Block b) {
-        return ArchCraft.isShape(b) || Carpenters.isFrame(b);
+        return ArchCraft.isShape(b) || Carpenters.isFrame(b) || Micro.isBlock(b);
     }
 
     /** The items, merged (same item, damage and tag summed), or null if refused. {@code te} may be null. */
@@ -28,6 +28,8 @@ final class Price {
             raw = s == null ? null : Collections.singletonList(s);
         } else if (Carpenters.isFrame(b)) {
             raw = Carpenters.costOf(b, meta, te, rules, w);
+        } else if (Micro.isBlock(b)) {
+            raw = Micro.costOf(b, meta, te, rules, w);
         } else {
             ItemStack s = Rules.costOf(b, meta);
             raw = s == null ? null : Collections.singletonList(s);

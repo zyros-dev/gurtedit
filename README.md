@@ -53,7 +53,9 @@ natural; `Ztones:booster` (speed pad) denied.
 
 Tile entities priced from their NBT (`Price`): ArchitectureCraft shapes (`ArchCraft`, the exact shape item) and
 Carpenter's frames (`Carpenters`: block, slope, stairs; the frame item plus every cover, dye and illuminator item, i.e.
-exactly what breaking it drops; covers must be whitelisted; overlays refused; the paster becomes owner).
+exactly what breaking it drops; covers must be whitelisted; overlays refused; the paster becomes owner), and Forge
+Microblocks (`Micro`, 1.5: `ForgeMultipart:block`, the microblock items its parts drop; a block holding any other part,
+such as a cable, is refused whole). `/gurtedit allow hand` with a microblock in hand lists them.
 
 ## The policy script
 
